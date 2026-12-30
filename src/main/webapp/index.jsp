@@ -1,5 +1,18 @@
 <%@ page import="java.util.List" %>
+<%@ page import="com.zmo.entity.Restaurant" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%!
+    private String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+%>
 <!DOCTYPE html>
 <html>
 <head>
@@ -49,8 +62,13 @@
                 <div class="card border-0 shadow-sm">
                     <div class="section-header">
                         <span>Restaurant List</span>
-                        <a href="#" class="btn btn-success btn-sm">+ Add New Restaurant</a>
+                        <a href="#restaurant-form" class="btn btn-success btn-sm">+ Add New Restaurant</a>
                     </div>
+                    <% if (request.getAttribute("message") != null) { %>
+                        <div class="alert alert-info m-3 mb-0" role="status">
+                            <%= escapeHtml((String) request.getAttribute("message")) %>
+                        </div>
+                    <% } %>
                     <div class="card-body p-0">
                         <table class="table table-bordered mb-0">
                             <thead class="table-dark">
@@ -63,12 +81,29 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <%-- Yahan par aapka Java loop aayega data iterate karne ke liye --%>
-                                <tr>
-                                    <td colspan="5" class="text-center py-3 text-secondary">
-                                        No Restaurant Found
-                                    </td>
-                                </tr>
+                                <%
+                                    List<Restaurant> restaurants =
+                                            (List<Restaurant>) request.getAttribute("restaurants");
+                                    if (restaurants == null || restaurants.isEmpty()) {
+                                %>
+                                    <tr>
+                                        <td colspan="5" class="text-center py-3 text-secondary">
+                                            No Restaurant Found
+                                        </td>
+                                    </tr>
+                                <% } else {
+                                    for (Restaurant restaurant : restaurants) {
+                                %>
+                                    <tr>
+                                        <td><%= restaurant.getId() %></td>
+                                        <td><%= escapeHtml(restaurant.getName()) %></td>
+                                        <td><%= escapeHtml(restaurant.getCuisine()) %></td>
+                                        <td><%= escapeHtml(restaurant.getDeliveryTime()) %></td>
+                                        <td><span class="text-secondary">-</span></td>
+                                    </tr>
+                                <%  }
+                                   }
+                                %>
                             </tbody>
                         </table>
                     </div>
@@ -78,7 +113,7 @@
             <!-- Right Side: Add Restaurant Form (col-md-4) -->
             <div class="col-md-4">
                 <div class="card border-0 shadow-sm">
-                    <div class="right-header">
+                    <div class="right-header" id="restaurant-form">
                         Add Restaurant
                     </div>
                     <div class="card-body p-4 bg-white">
