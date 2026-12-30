@@ -4,61 +4,63 @@ import com.zmo.dao.RestaurantDao;
 import com.zmo.entity.Restaurant;
 import com.zmo.helper.FactoryProduct;
 import java.io.IOException;
-import java.io.PrintWriter;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+
 @WebServlet("/RestaurantController")
 public class RestaurantController extends HttpServlet {
-
-    protected void processRequest(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        try (PrintWriter out = response.getWriter()) {
-            
-            // HTML form se data receive karna
-            String name = request.getParameter("name");
-            String cuisine = request.getParameter("cuisine");
-            String deliveryTime = request.getParameter("deliveryTime");
-            
-            if (name != null && !name.trim().isEmpty()) {
-                // Restaurant object banana
-                Restaurant restaurant = new Restaurant(name, cuisine, deliveryTime);
-                
-                // DAO ke through database me save karna
-                RestaurantDao dao = new RestaurantDao(FactoryProduct.getSessionFactory());
-                boolean success = dao.saveRestaurant(restaurant);
-                
-                
-                   if (success) {
-                out.println("<h2 style='color: green;'>Restaurant Added Successfully to Zomato Demo!</h2>");
-                out.println("<h3>Added Restaurant Details:</h3>");
-                out.println("<p><b>Restaurant Name:</b> " + name + "</p>");
-                out.println("<p><b>Cuisine Type:</b> " + cuisine + "</p>");
-                out.println("<p><b>Delivery Time:</b> " + deliveryTime + " mins</p>");
-                out.println("<br><a href='index.jsp'>Go Back</a>");
-            
-                   
-                } else {
-                    out.println("<h2 style='color: red;'>Error! Something went wrong.</h2>");
-                }
-            } else {
-                out.println("<h3>Please fill all details!</h3>");
-            }
-        }
-    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        processRequest(request, response);
+        RestaurantDao dao = new RestaurantDao(FactoryProduct.getSessionFactory());
+        List<Restaurant> restaurants = dao.getAllRestaurants();
+        request.setAttribute("restaurants", restaurants);
+        if ("1".equals(request.getParameter("success"))) {
+            request.setAttribute("message", "Restaurant added successfully.");
+        }
+        request.getRequestDispatcher("/index.jsp").forward(request, response);
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        processRequest(request, response);
+        request.setCharacterEncoding("UTF-8");
+        String name = request.getParameter("name");
+        String cuisine = request.getParameter("cuisine");
+        String deliveryTime = request.getParameter("deliveryTime");
+
+        if (isBlank(name) || isBlank(cuisine) || isBlank(deliveryTime)) {
+            request.setAttribute("message", "Please fill in all restaurant details.");
+            showRestaurantList(request, response);
+            return;
+        }
+
+        Restaurant restaurant = new Restaurant(
+                name.trim(), cuisine.trim(), deliveryTime.trim());
+        RestaurantDao dao = new RestaurantDao(FactoryProduct.getSessionFactory());
+        if (dao.saveRestaurant(restaurant)) {
+            response.sendRedirect(response.encodeRedirectURL(
+                    request.getContextPath() + "/RestaurantController?success=1"));
+            return;
+        }
+
+        request.setAttribute("message", "Could not save the restaurant. Please try again.");
+        showRestaurantList(request, response);
+    }
+
+    private void showRestaurantList(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        RestaurantDao dao = new RestaurantDao(FactoryProduct.getSessionFactory());
+        request.setAttribute("restaurants", dao.getAllRestaurants());
+        request.getRequestDispatcher("/index.jsp").forward(request, response);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }
